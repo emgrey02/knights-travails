@@ -1,101 +1,119 @@
 let knightMoves = (startNode, endNode) => {
-	let path = [];
+	// store parentsent of node at [x][y]
+	let parents = new Array(8);
 
-	let queue = [];
+	// store distances of node [x][y] from starting node
+	let distances = new Array(8);
+	for (let i = 0; i < distances.length; i++) {
+		distances[i] = new Array(8).fill(Infinity);
+		parents[i] = new Array(8).fill(-1);
+	}
 
-	let visited = [];
+	/**
+	 * Returns an array all possible moves a knight can make at one tile
+	 * @param {[x, y]} node - current node knight is on
+	 * @returns {Array} of possible moves
+	 */
+	let getPossibleMoves = (node) => {
+		// use this to get all nodes knight can go to from one node
+		let calc = [
+			[1, 2],
+			[2, 1],
+			[1, -2],
+			[2, -1],
+			[-1, 2],
+			[-2, 1],
+			[-1, -2],
+			[-2, -1],
+		];
 
-	let possPaths = [];
+		let possMoves = [];
 
-	let count = 0;
-
-	let adj = [
-		[1, 2],
-		[2, 1],
-		[1, -2],
-		[2, -1],
-		[-1, 2],
-		[-2, 1],
-		[-1, -2],
-		[-2, -1],
-	];
-
-	let getAdjNodes = (node) => {
-		let adjNodes = [];
-
-		for (let i = 0; i < adj.length; i++) {
-			let pair = [node[0] + adj[i][0], node[1] + adj[i][1]];
+		// do calculations and push only valid nodes to the array
+		for (let i = 0; i < calc.length; i++) {
+			let pair = [node[0] + calc[i][0], node[1] + calc[i][1]];
 			if (pair[0] >= 0 && pair[1] >= 0 && pair[0] <= 7 && pair[1] <= 7) {
-				adjNodes.push(pair);
+				possMoves.push(pair);
 			}
 		}
 
-		return adjNodes;
+		return possMoves;
 	};
 
-	let searchGraph = (currNode, endNode) => {
-		// add current node to visited array
-		visited.push(currNode);
-		count++;
-		console.log(endNode);
+	/**
+	 * Fill in distance and parents tables while doing a breadth-first search
+	 * @param {[x, y]} currNode - the node in which to start the bfs
+	 * @source https://www.geeksforgeeks.org/dsa/shortest-path-unweighted-graph/
+	 */
+	let gatherInfoBfs = (currNode) => {
+		let queue = [];
 
-		// get all possible moves knight can make from this node
-		let adjNodes = getAdjNodes(currNode);
+		// add current node to queue
+		queue.push(currNode);
 
-		// add these possible moves to the queue
-		for (let i = 0; i < adjNodes.length; i++) {
-			queue.push(adjNodes[i]);
-		}
+		// set distances this node's distance to 0 bc it is the start node
+		distances[currNode[0]][currNode[1]] = 0;
 
 		// while queue isn't empty
 		while (queue.length > 0) {
+			// get next node in queue
 			currNode = queue.shift();
-			count++;
-
-			if (currNode[0] == endNode[0] && currNode[1] == endNode[1]) {
-				visited.push(currNode);
-				return visited;
-			}
 
 			// get all possible moves knight can make from this node
-			let adjNodes = getAdjNodes(currNode);
+			let possMoves = getPossibleMoves(currNode);
 
 			// add possible moves to the queue
-			for (let i = 0; i < adjNodes.length; i++) {
-				// check if the node has been visited
-				let alreadyVisited = false;
-				for (let j = 0; j < visited.length; j++) {
-					if (
-						visited[j][0] == adjNodes[i][0] &&
-						visited[j][1] == adjNodes[i][1]
-					) {
-						alreadyVisited = true;
-					}
-				}
+			for (let i = 0; i < possMoves.length; i++) {
+				// get x and y values from possible node we can move to
+				let x = possMoves[i][0];
+				let y = possMoves[i][1];
 
-				if (!alreadyVisited) {
-					// check if the node is already in the queue
-					let alreadyQueued = false;
-					for (let j = 0; j < queue.length; j++) {
-						if (
-							queue[j][0] == adjNodes[i][0] &&
-							queue[j][1] == adjNodes[i][1]
-						) {
-							alreadyQueued = true;
-						}
-					}
-					// finally, add it to the queue
-					if (!alreadyQueued) {
-						queue.push(adjNodes[i]);
-					}
+				// check if the node has been visited already
+				// if a distancesance hasn't been assigned, we haven't visited it
+				if (distances[x][y] === Infinity) {
+					// store the parentsent of this calcacent node
+					parents[x][y] = currNode;
+					// store the distancesance of this calcacent node from source
+					distances[x][y] = distances[currNode[0]][currNode[1]] + 1;
+					// add to queue
+					queue.push(possMoves[i]);
 				}
 			}
-			visited.push(currNode);
 		}
-		return null;
 	};
 
-	return searchGraph(startNode, endNode);
+	// gather info
+	gatherInfoBfs(startNode);
+
+	// time to work backwards
+	let path = [];
+
+	// starting at the end node
+	let currNode = endNode;
+
+	// add it to the path
+	path.push(endNode);
+
+	// while there is a parent to the current node
+	while (parents[currNode[0]][currNode[1]] !== -1) {
+		// add the parent to the path
+		path.push(parents[currNode[0]][currNode[1]]);
+		// set current node to the parent
+		currNode = parents[currNode[0]][currNode[1]];
+	}
+
+	// print results
+	console.log(
+		`You made it in ${
+			distances[endNode[0]][endNode[1]]
+		} moves! Here is your path: `
+	);
+
+	const finalPath = path.reverse();
+
+	for (let i = 0; i < finalPath.length; i++) {
+		console.log(finalPath[i]);
+	}
 };
 
-console.log(knightMoves([0, 0], [2, 1]));
+knightMoves([3, 3], [7, 7]);
